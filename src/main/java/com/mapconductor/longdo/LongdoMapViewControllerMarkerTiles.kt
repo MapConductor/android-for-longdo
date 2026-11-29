@@ -73,10 +73,22 @@ internal fun LongdoMapViewController.applyMarkerTileRaster(state: RasterLayerSta
     when {
         // マーカーのタイルはマーカーの帯（ポリライン等より上）。
         prev == null ->
-            runRasterJs(addRasterJs(srcId, layerId, spec, layerSpec, LongdoOverlayStacking.addMarkerTileLayerJs(layerSpec)))
+            runRasterJs(
+                addRasterJs(
+                    srcId, layerId, spec, layerSpec,
+                    LongdoOverlayStacking
+                        .addMarkerTileLayerJs(layerSpec),
+                ),
+            )
         prev.source != state.source -> {
             runRasterJs(removeRasterJs(state.id))
-            runRasterJs(addRasterJs(srcId, layerId, spec, layerSpec, LongdoOverlayStacking.addMarkerTileLayerJs(layerSpec)))
+            runRasterJs(
+                addRasterJs(
+                    srcId, layerId, spec, layerSpec,
+                    LongdoOverlayStacking
+                        .addMarkerTileLayerJs(layerSpec),
+                ),
+            )
         }
     }
     markerTileState = state
@@ -96,9 +108,7 @@ internal fun LongdoMapViewController.removeMarkerTileRaster() {
  * @param point タップ座標。
  * @return マーカーがタップを消費したら true。
  */
-internal fun LongdoMapViewController.handleMarkerTap(
-    point: com.mapconductor.core.features.GeoPoint,
-): Boolean {
+internal fun LongdoMapViewController.handleMarkerTap(point: com.mapconductor.core.features.GeoPoint): Boolean {
     val state = markerTileRenderer?.findMarkerAt(point, holder::toScreenOffset) ?: return false
     // clickable = false のマーカーは透過させる（コアの clickableOnly と同じ方針）。
     if (!state.clickable) return false

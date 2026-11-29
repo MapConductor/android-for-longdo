@@ -138,7 +138,11 @@ class LongdoPolylineOverlayRenderer(
                         .put("line-width", handle.width),
                 ).toString()
         // ポリラインの帯。
-        val layerAdd = LongdoOverlayStacking.addLayerJs(layerSpec, OverlayKind.Polyline, zIndexByLayer[handle.layerId] ?: 0)
+        val layerAdd =
+            LongdoOverlayStacking.addLayerJs(
+                layerSpec, OverlayKind.Polyline,
+                zIndexByLayer[handle.layerId] ?: 0,
+            )
         return """
             (function(){var m=map.Renderer; if(!m)return;
               var tries=0;

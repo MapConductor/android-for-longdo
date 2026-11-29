@@ -191,6 +191,9 @@ fun LongdoMapSurface(
                 // マーカータイリングのタイルはローカル HTTP サーバ（http://127.0.0.1）配信で、Longdo ページ
                 // （https）からは mixed content になるため許可する。
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                // LongdoEventBridge のメソッドには @JavascriptInterface が付いている。lint は
+                // remember の型引数 T までしか追えず、付いていないと誤検出する。
+                @SuppressLint("JavascriptInterface")
                 addJavascriptInterface(bridge, BRIDGE_NAME)
             }
         }

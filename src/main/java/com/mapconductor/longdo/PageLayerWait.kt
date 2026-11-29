@@ -1,8 +1,8 @@
 package com.mapconductor.longdo
 
 import com.longdo.sdk3.LongdoMap
-import android.util.Log
 import kotlin.coroutines.resume
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine

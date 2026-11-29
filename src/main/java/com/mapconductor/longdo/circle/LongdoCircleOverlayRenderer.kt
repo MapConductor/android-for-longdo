@@ -153,8 +153,16 @@ class LongdoCircleOverlayRenderer(
                         .put("line-width", handle.strokeWidth),
                 ).toString()
         // サークルの帯。輪郭は塗りの直後。
-        val fillAdd = LongdoOverlayStacking.addLayerJs(fillSpec, OverlayKind.Circle, zIndexByLayer[handle.fillLayerId] ?: 0)
-        val lineAdd = LongdoOverlayStacking.addLayerJs(lineSpec, OverlayKind.Circle, zIndexByLayer[handle.fillLayerId] ?: 0)
+        val fillAdd =
+            LongdoOverlayStacking.addLayerJs(
+                fillSpec, OverlayKind.Circle,
+                zIndexByLayer[handle.fillLayerId] ?: 0,
+            )
+        val lineAdd =
+            LongdoOverlayStacking.addLayerJs(
+                lineSpec, OverlayKind.Circle,
+                zIndexByLayer[handle.fillLayerId] ?: 0,
+            )
         return """
             (function(){var m=map.Renderer; if(!m)return;
               var tries=0;

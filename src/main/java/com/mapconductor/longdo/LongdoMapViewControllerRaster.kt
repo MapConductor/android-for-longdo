@@ -97,7 +97,12 @@ internal fun LongdoMapViewController.addRasterJs(
     layerId: String,
     sourceSpec: String,
     layerSpec: String,
-): String = addRasterJs(sourceId, layerId, sourceSpec, layerSpec, LongdoOverlayStacking.addLayerJs(layerSpec, OverlayKind.RasterLayer))
+): String =
+    addRasterJs(
+        sourceId, layerId, sourceSpec, layerSpec,
+        LongdoOverlayStacking
+            .addLayerJs(layerSpec, OverlayKind.RasterLayer),
+    )
 
 /** [addLayer] は帯の順で層を足す JS（[LongdoOverlayStacking.addLayerJs]）。 */
 internal fun LongdoMapViewController.addRasterJs(

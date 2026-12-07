@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mapconductor.compose.info.InfoBubbleEntry
 import com.mapconductor.core.marker.DefaultMarkerIcon
-import com.mapconductor.core.marker.iconRevision
 import com.mapconductor.core.marker.MarkerAnimation
 import com.mapconductor.core.marker.MarkerState
+import com.mapconductor.core.marker.iconRevision
 import com.mapconductor.settings.Settings
 import kotlin.math.roundToInt
 import android.view.animation.BounceInterpolator

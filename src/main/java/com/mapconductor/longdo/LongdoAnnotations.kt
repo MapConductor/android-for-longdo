@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mapconductor.compose.info.InfoBubbleEntry
+import com.mapconductor.compose.info.composableContent
 import com.mapconductor.core.marker.DefaultMarkerIcon
 import com.mapconductor.core.marker.MarkerAnimation
 import com.mapconductor.core.marker.MarkerState
@@ -224,6 +225,6 @@ internal fun LongdoInfoBubbleOverlay(
                 .onGloballyPositioned { bubbleSize = it.size }
                 .offset { IntOffset(x.roundToInt(), y.roundToInt()) },
     ) {
-        entry.content()
+        entry.composableContent()
     }
 }

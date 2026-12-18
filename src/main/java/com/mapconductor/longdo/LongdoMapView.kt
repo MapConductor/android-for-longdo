@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.longdo.sdk3.LongdoMap
-import com.mapconductor.compose.CollectAndRenderOverlays
 import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.circle.LocalCircleCollector
 import com.mapconductor.compose.groundimage.LocalGroundImageCollector
@@ -35,9 +35,7 @@ import com.mapconductor.core.OnCameraMoveHandler
 import com.mapconductor.core.OnMapEventHandler
 import com.mapconductor.core.OnMapLoadedHandler
 import com.mapconductor.core.ResourceProvider
-import com.mapconductor.core.circle.CircleCapableInterface
 import com.mapconductor.core.features.GeoPoint
-import com.mapconductor.core.groundimage.GroundImageCapableInterface
 import com.mapconductor.core.map.CameraBearing
 import com.mapconductor.core.map.CameraPaddingEmulation
 import com.mapconductor.core.map.LocalMapOverlayRegistry
@@ -47,17 +45,14 @@ import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapCapability
 import com.mapconductor.core.map.MapCapabilityStatus
 import com.mapconductor.core.map.MapServiceRegistrations
+import com.mapconductor.core.map.MapViewBinder
 import com.mapconductor.core.map.MapViewStyle
 import com.mapconductor.core.map.MapViewStyleEffect
 import com.mapconductor.core.map.VisibleRegion
-import com.mapconductor.core.marker.MarkerCapableInterface
 import com.mapconductor.core.marker.MarkerDrawOrder
 import com.mapconductor.core.marker.MarkerRenderingSupportKey
 import com.mapconductor.core.marker.MarkerState
 import com.mapconductor.core.marker.rememberMarkerDrawOrderFrame
-import com.mapconductor.core.polygon.PolygonCapableInterface
-import com.mapconductor.core.polyline.PolylineCapableInterface
-import com.mapconductor.core.raster.RasterLayerCapableInterface
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -249,18 +244,22 @@ fun LongdoMapSurface(
     controller.markerTilingOptions =
         markerTiling ?: com.mapconductor.core.marker.MarkerTilingOptions.Default
 
-    // This provider builds its view itself rather than going through MapViewBase,
-    // so the shared gesture dispatch has to be wired here.
+    val overlayScope = remember { LongdoMapViewScope() }
+    val registry = remember(overlayScope) { overlayScope.buildRegistry() }
+
+    // This provider builds its view itself rather than going through
+    // MapViewBase; what the view does with its controller is the same shared
+    // binder every provider uses.
+    val binder = remember(state, overlayScope, registry) { MapViewBinder(state, overlayScope, registry) }
+    val bindingScope = rememberCoroutineScope()
+
     LaunchedEffect(controller, cameraRestriction) {
-        controller.setCameraRestriction(cameraRestriction)
+        binder.applyCameraRestriction(controller, cameraRestriction)
     }
 
     LaunchedEffect(controller, state.uiSettings) {
-        controller.applyUISettings(state.uiSettings)
+        binder.applyUISettings(controller)
     }
-
-    val overlayScope = remember { LongdoMapViewScope() }
-    val registry = remember(overlayScope) { overlayScope.buildRegistry() }
     val overlayState = remember { LongdoOverlayState() }
 
     var mapReady by remember { mutableStateOf(false) }
@@ -464,47 +463,9 @@ fun LongdoMapSurface(
 
     // 収集したマーカーをコントローラへ流し込む（compositionMarkers 経由で controller.markers を更新）。
     if (mapReady) {
-        CollectAndRenderOverlays(registry = registry, controller = controller)
-
-        DisposableEffect(controller) {
-            overlayScope.markerCollector.setUpdateHandler { markerState ->
-                (controller as MarkerCapableInterface).let {
-                    if (it.hasMarker(markerState)) it.updateMarker(markerState)
-                }
-            }
-            overlayScope.rasterLayerCollector.setUpdateHandler { rasterLayerState ->
-                (controller as RasterLayerCapableInterface).let {
-                    if (it.hasRasterLayer(rasterLayerState)) it.updateRasterLayer(rasterLayerState)
-                }
-            }
-            overlayScope.polylineCollector.setUpdateHandler { polylineState ->
-                (controller as PolylineCapableInterface).let {
-                    if (it.hasPolyline(polylineState)) it.updatePolyline(polylineState)
-                }
-            }
-            overlayScope.polygonCollector.setUpdateHandler { polygonState ->
-                (controller as PolygonCapableInterface).let {
-                    if (it.hasPolygon(polygonState)) it.updatePolygon(polygonState)
-                }
-            }
-            overlayScope.groundImageCollector.setUpdateHandler { groundImageState ->
-                (controller as GroundImageCapableInterface).let {
-                    if (it.hasGroundImage(groundImageState)) it.updateGroundImage(groundImageState)
-                }
-            }
-            overlayScope.circleCollector.setUpdateHandler { circleState ->
-                (controller as CircleCapableInterface).let {
-                    if (it.hasCircle(circleState)) it.updateCircle(circleState)
-                }
-            }
-            onDispose {
-                overlayScope.markerCollector.setUpdateHandler(null)
-                overlayScope.rasterLayerCollector.setUpdateHandler(null)
-                overlayScope.polylineCollector.setUpdateHandler(null)
-                overlayScope.polygonCollector.setUpdateHandler(null)
-                overlayScope.groundImageCollector.setUpdateHandler(null)
-                overlayScope.circleCollector.setUpdateHandler(null)
-            }
+        DisposableEffect(binder, controller) {
+            binder.bindOverlays(controller, bindingScope)
+            onDispose { binder.unbindOverlays() }
         }
     }
 
@@ -543,10 +504,9 @@ fun LongdoMapSurface(
     DisposableEffect(Unit) {
         onDispose {
             moveDispatcher.cancel()
-            controller.destroy()
-            // No MapViewBase here to do it: the state (which the app keeps) must
-            // not hold on to the destroyed controller and its overlays.
-            state.detachController(controller)
+            // Destroys the controller, and the state (which the app keeps) lets
+            // go of it and its overlays.
+            binder.destroy(controller)
             // The WebView is the map. Not destroyed, it keeps its renderer and
             // the JS bridge, and through them the controller with every overlay.
             // This runs for a configuration change too: the old Activity's

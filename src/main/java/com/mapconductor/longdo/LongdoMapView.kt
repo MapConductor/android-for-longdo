@@ -250,7 +250,7 @@ fun LongdoMapSurface(
     // This provider builds its view itself rather than going through
     // MapViewBase; what the view does with its controller is the same shared
     // binder every provider uses.
-    val binder = remember(state, overlayScope, registry) { MapViewBinder(state, overlayScope, registry) }
+    val binder = remember(overlayScope, registry) { MapViewBinder(overlayScope, registry) }
     val bindingScope = rememberCoroutineScope()
 
     LaunchedEffect(controller, cameraRestriction) {
@@ -258,7 +258,7 @@ fun LongdoMapSurface(
     }
 
     LaunchedEffect(controller, state.uiSettings) {
-        binder.applyUISettings(controller)
+        binder.applyUISettings(controller, state.uiSettings)
     }
     val overlayState = remember { LongdoOverlayState() }
 
@@ -506,7 +506,7 @@ fun LongdoMapSurface(
             moveDispatcher.cancel()
             // Destroys the controller, and the state (which the app keeps) lets
             // go of it and its overlays.
-            binder.destroy(controller)
+            binder.destroy(controller, state)
             // The WebView is the map. Not destroyed, it keeps its renderer and
             // the JS bridge, and through them the controller with every overlay.
             // This runs for a configuration change too: the old Activity's

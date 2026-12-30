@@ -138,6 +138,7 @@ public interface com.mapconductor.longdo.LongdoMapViewControllerInterface extend
 public final class com.mapconductor.longdo.LongdoMapViewControllerInterface$DefaultImpls {
   public static void setCameraRestriction(com.mapconductor.longdo.LongdoMapViewControllerInterface, com.mapconductor.core.map.CameraRestriction);
   public static void applyUISettings(com.mapconductor.longdo.LongdoMapViewControllerInterface, com.mapconductor.core.map.MapUISettings);
+  public static kotlin.jvm.functions.Function0<kotlin.Unit> addMapClickObserver(com.mapconductor.longdo.LongdoMapViewControllerInterface, kotlin.jvm.functions.Function1<? super com.mapconductor.core.features.GeoPoint, kotlin.Unit>);
 }
 public final class com.mapconductor.longdo.LongdoMapViewControllerMarkerTilesKt {
   public static final com.mapconductor.longdo.marker.LongdoMarkerTileRenderer tileRenderer(com.mapconductor.longdo.LongdoMapViewController);

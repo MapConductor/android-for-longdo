@@ -197,6 +197,9 @@ fun LongdoMapSurface(
         remember(longdoMap) {
             LongdoMapViewController(LongdoMapViewHolder(longdoMap)).also {
                 state.setController(it)
+                // The map click goes through the controller, as on every other
+                // provider, so its map click observers hear it too.
+                it.setMapClickListener { point -> onClick?.invoke(point) }
                 // レジストリの持ち主は state（react-sdk / ios-sdk と同じ）。
                 // 登録は content の合成より前に済ませる必要がある — MarkerClusterGroup は
                 // 未登録ならその場で return し、レジストリは Compose の state ではないので
@@ -334,7 +337,7 @@ fun LongdoMapSurface(
         // 順序と先勝ちはコアの dispatchOverlayTap が持つ。マーカーだけは Longdo の
         // タイルレンダラでヒットテストするのでここで先に見る。
         if (!controller.handleMarkerTap(point) && !controller.dispatchOverlayTap(point)) {
-            onClick?.invoke(point)
+            controller.emitMapClick(point)
         }
     }
     bridge.onCameraMove = cameraMove@{ lon, lat, zoom, bearing, tilt, bounds ->

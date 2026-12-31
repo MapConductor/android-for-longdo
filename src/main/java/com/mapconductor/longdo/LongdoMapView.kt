@@ -36,6 +36,7 @@ import com.mapconductor.core.OnMapEventHandler
 import com.mapconductor.core.OnMapLoadedHandler
 import com.mapconductor.core.ResourceProvider
 import com.mapconductor.core.features.GeoPoint
+import com.mapconductor.core.info.sortInfoBubblesForStacking
 import com.mapconductor.core.map.CameraBearing
 import com.mapconductor.core.map.CameraPaddingEmulation
 import com.mapconductor.core.map.LocalMapOverlayRegistry
@@ -438,7 +439,14 @@ fun LongdoMapSurface(
                     )
                 }
             }
-            bubbles.values.forEach { entry ->
+            // 吹き出しもマーカーと同じ重なり順で、付いているマーカーとして並べる
+            // （座標に出す吹き出しはその地点の zIndex 未指定のマーカーとして）。
+            // すべてマーカーより後に置くので、マーカーより上に出る。
+            sortInfoBubblesForStacking(
+                bubbles = bubbles.values,
+                headingDegrees = drawOrderFrame.headingDegrees,
+                originLongitude = drawOrderFrame.originLongitude,
+            ).forEach { entry ->
                 key(entry.id) {
                     LongdoInfoBubbleOverlay(entry = entry, state = overlayState)
                 }
